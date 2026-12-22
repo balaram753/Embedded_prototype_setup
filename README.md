@@ -137,6 +137,15 @@ The LaunchPad does not install drivers automatically via Windows Plug-and-Play.
 
 ---
 
+## Contact & Issues
+For setup issues, questions, or feedback:
+- **GitHub Issues:** [balaram753/Embedded_prototype_setup/issues](https://github.com/balaram753/Embedded_prototype_setup/issues)
+- **Portfolio:** [https://balaram.me](https://balaram.me)
+- **LinkedIn:** [https://linkedin.com/in/chbalaram](https://linkedin.com/in/chbalaram)
+- **Phone:** `7981237897`
+
+---
+
 ## Trademarks
 LaunchPad, BoosterPack, and TivaWare are trademarks of Texas Instruments.  
 ARM and Cortex are registered trademarks of ARM Limited.  
