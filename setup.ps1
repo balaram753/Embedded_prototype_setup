@@ -7,13 +7,15 @@
     3. Extracts spmc016a.zip and installs TI Stellaris ICDI USB drivers via pnputil.
     4. Runs MDK_Stellaris_ICDI_AddOn.exe to restore Stellaris ICDI support in Keil MDK v5.29+.
     5. Extracts TivaWare_C_Series-2.2.0.295.zip to C:\ti (and sets TIVAWARE_PATH).
-    6. Verifies connected Stellaris ICDI USB devices.
+    6. Installs QEMU (qemu-system-arm) via winget (or Chocolatey/Scoop/official installer fallback).
+    7. Verifies connected Stellaris ICDI USB devices and QEMU.
 .EXAMPLE
     .\setup.ps1
     .\setup.ps1 -DriversOnly
     .\setup.ps1 -KeilPath "D:\Keil_v5"
     .\setup.ps1 -TivaWareRoot "D:\ti"
     .\setup.ps1 -ForceKeilInstall
+    .\setup.ps1 -SkipQemu
 #>
 
 [CmdletBinding()]
@@ -22,7 +24,8 @@ param(
     [string]$TivaWareRoot = "C:\ti",
     [switch]$DriversOnly,
     [switch]$SkipKeilCheck,
-    [switch]$ForceKeilInstall
+    [switch]$ForceKeilInstall,
+    [switch]$SkipQemu
 )
 
 $ErrorActionPreference = "Stop"
@@ -58,6 +61,7 @@ if (-not (Test-IsAdmin)) {
     if ($DriversOnly) { $argList += "-DriversOnly" }
     if ($SkipKeilCheck) { $argList += "-SkipKeilCheck" }
     if ($ForceKeilInstall) { $argList += "-ForceKeilInstall" }
+    if ($SkipQemu) { $argList += "-SkipQemu" }
     Start-Process -FilePath "powershell.exe" -ArgumentList $argList -Verb RunAs -Wait
     exit $LASTEXITCODE
 }
@@ -181,7 +185,69 @@ if (-not $DriversOnly) {
     }
 }
 
-# 6. Verify connected LaunchPad devices
+# 6. Install QEMU (ARM emulation)
+if (-not $DriversOnly -and -not $SkipQemu) {
+    Write-Step "Setting up QEMU (qemu-system-arm)..."
+    $qemuDefaultDir = "C:\Program Files\qemu"
+    $qemuExe = (Get-Command "qemu-system-arm.exe" -ErrorAction SilentlyContinue).Source
+    if (-not $qemuExe -and (Test-Path (Join-Path $qemuDefaultDir "qemu-system-arm.exe"))) {
+        $qemuExe = Join-Path $qemuDefaultDir "qemu-system-arm.exe"
+    }
+
+    if ($qemuExe) {
+        Write-Ok "QEMU already installed at $qemuExe"
+    } else {
+        $installed = $false
+        if (Get-Command "winget.exe" -ErrorAction SilentlyContinue) {
+            Write-Host "    Installing QEMU via winget..."
+            & winget.exe install --id SoftwareFreedomConservancy.QEMU -e --silent --accept-package-agreements --accept-source-agreements
+            if ($LASTEXITCODE -eq 0) { $installed = $true }
+        }
+        if (-not $installed -and (Get-Command "choco.exe" -ErrorAction SilentlyContinue)) {
+            Write-Host "    Installing QEMU via Chocolatey..."
+            & choco.exe install qemu -y
+            if ($LASTEXITCODE -eq 0) { $installed = $true }
+        }
+        if (-not $installed -and (Get-Command "scoop.exe" -ErrorAction SilentlyContinue)) {
+            Write-Host "    Installing QEMU via Scoop..."
+            & scoop.exe install qemu
+            if ($LASTEXITCODE -eq 0) { $installed = $true }
+        }
+        if (-not $installed) {
+            Write-Host "    Fetching latest QEMU Windows installer from qemu.weilnetz.de..."
+            try {
+                $indexHtml = (Invoke-WebRequest -Uri "https://qemu.weilnetz.de/w64/" -UseBasicParsing).Content
+                $match = [regex]::Matches($indexHtml, 'qemu-w64-setup-\d+\.exe') | Sort-Object Value -Descending | Select-Object -First 1
+                if ($match) {
+                    $installerName = $match.Value
+                    $installerUrl = "https://qemu.weilnetz.de/w64/$installerName"
+                    $installerPath = Join-Path $env:TEMP $installerName
+                    Invoke-WebRequest -Uri $installerUrl -OutFile $installerPath -UseBasicParsing
+                    Write-Host "    Running $installerName silently..."
+                    $qProc = Start-Process -FilePath $installerPath -ArgumentList "/S" -Wait -PassThru
+                    if ($qProc.ExitCode -eq 0) { $installed = $true }
+                    Remove-Item $installerPath -Force -ErrorAction SilentlyContinue
+                }
+            } catch {
+                Write-Warn "Failed to download QEMU installer: $_"
+            }
+        }
+
+        if (Test-Path (Join-Path $qemuDefaultDir "qemu-system-arm.exe")) {
+            $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+            if ($machinePath -notlike "*$qemuDefaultDir*") {
+                [Environment]::SetEnvironmentVariable("Path", "$machinePath;$qemuDefaultDir", "Machine")
+            }
+            Write-Ok "QEMU installed at $(Join-Path $qemuDefaultDir 'qemu-system-arm.exe')"
+        } elseif ($installed) {
+            Write-Ok "QEMU installation completed."
+        } else {
+            Write-Warn "Could not install QEMU automatically. Install manually from https://www.qemu.org/download/#windows"
+        }
+    }
+}
+
+# 7. Verify connected LaunchPad devices
 Write-Step "Checking for connected TI Stellaris ICDI hardware..."
 try {
     $devices = Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object {

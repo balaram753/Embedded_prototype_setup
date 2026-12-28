@@ -79,6 +79,7 @@ case "$PKG_MGR" in
             pkg-config \
             libusb-1.0-0-dev \
             openocd \
+            qemu-system-arm \
             usbutils \
             unzip
         # lm4flash is available on many Debian/Ubuntu releases
@@ -97,6 +98,7 @@ case "$PKG_MGR" in
             pkgconf-pkg-config \
             libusbx-devel \
             openocd \
+            qemu-system-arm \
             usbutils \
             unzip
         $SUDO dnf install -y lm4tools >/dev/null 2>&1 || true
@@ -112,6 +114,7 @@ case "$PKG_MGR" in
             pkgconfig \
             libusbx-devel \
             openocd \
+            qemu-system-arm \
             usbutils \
             unzip
         ;;
@@ -126,6 +129,7 @@ case "$PKG_MGR" in
             pkgconf \
             libusb \
             openocd \
+            qemu-system-arm \
             usbutils \
             unzip
         ;;
@@ -139,6 +143,7 @@ case "$PKG_MGR" in
             pkg-config \
             libusb-1_0-devel \
             openocd \
+            qemu-arm \
             usbutils \
             unzip || \
         $SUDO zypper --non-interactive install \
@@ -148,6 +153,7 @@ case "$PKG_MGR" in
             pkg-config \
             libusb-1_0-devel \
             openocd \
+            qemu-arm \
             usbutils \
             unzip
         ;;
@@ -163,6 +169,7 @@ case "$PKG_MGR" in
             pkgconf \
             libusb-dev \
             openocd \
+            qemu-system-arm \
             usbutils \
             unzip \
             build-base
@@ -176,6 +183,7 @@ case "$PKG_MGR" in
             pkg-config \
             libusb-devel \
             openocd \
+            qemu \
             usbutils \
             unzip
         ;;
@@ -183,6 +191,7 @@ case "$PKG_MGR" in
         $SUDO emerge --ask=n --noreplace \
             sys-devel/crossdev \
             dev-embedded/openocd \
+            app-emulation/qemu \
             dev-libs/libusb \
             sys-apps/usbutils \
             dev-vcs/git
@@ -277,6 +286,10 @@ fi
 
 if command -v lm4flash >/dev/null 2>&1; then
     log_ok "lm4flash: $(command -v lm4flash)"
+fi
+
+if command -v qemu-system-arm >/dev/null 2>&1; then
+    log_ok "qemu-system-arm: $(qemu-system-arm --version | head -n 1)"
 fi
 
 if command -v lsusb >/dev/null 2>&1; then
