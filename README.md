@@ -136,6 +136,14 @@ The LaunchPad does not install drivers automatically via Windows Plug-and-Play.
    - **Flash > Download**
 6. Press the **RESET** button on the LaunchPad to run the firmware.
 
+### Using GCC + OpenOCD (Windows PowerShell — Tested & Working)
+`setup.ps1` installs `arm-none-eabi-gcc` and `openocd` (`xpack-openocd-0.12.0-4`). From an experiment folder (e.g. `expriments/01_led_blink`):
+```powershell
+New-Item -ItemType Directory -Path build -Force | Out-Null
+arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=softfp -Os -Wall -Wextra -ffunction-sections -fdata-sections -T tm4c123gh6pm.ld -nostdlib "-Wl,--gc-sections" main.c startup_tm4c123g.c -o build/blink.elf
+openocd -f board/ti_ek-tm4c123gxl.cfg -c "program build/blink.elf verify reset exit"
+```
+
 ### Using GCC + lm4flash / OpenOCD (Linux)
 
 - Flash a `.bin` image with `lm4flash`:

@@ -247,7 +247,63 @@ if (-not $DriversOnly -and -not $SkipQemu) {
     }
 }
 
-# 7. Verify connected LaunchPad devices
+# 7. Install Arm GNU Toolchain & OpenOCD (for CLI build & flashing)
+if (-not $DriversOnly) {
+    Write-Step "Setting up Arm GNU Toolchain (arm-none-eabi-gcc) & OpenOCD..."
+
+    $armGcc = (Get-Command "arm-none-eabi-gcc.exe" -ErrorAction SilentlyContinue).Source
+    if ($armGcc) {
+        Write-Ok "arm-none-eabi-gcc already installed at $armGcc"
+    } else {
+        $gccInstalled = $false
+        if (Get-Command "winget.exe" -ErrorAction SilentlyContinue) {
+            Write-Host "    Installing Arm GNU Toolchain via winget..."
+            & winget.exe install --id Arm.GnuArmEmbeddedToolchain -e --silent --accept-package-agreements --accept-source-agreements
+            if ($LASTEXITCODE -eq 0) { $gccInstalled = $true }
+        }
+        if (-not $gccInstalled -and (Get-Command "choco.exe" -ErrorAction SilentlyContinue)) {
+            Write-Host "    Installing Arm GNU Toolchain via Chocolatey..."
+            & choco.exe install gcc-arm-embedded -y
+            if ($LASTEXITCODE -eq 0) { $gccInstalled = $true }
+        }
+        if ($gccInstalled) {
+            Write-Ok "Arm GNU Toolchain installed."
+        } else {
+            Write-Warn "Could not install arm-none-eabi-gcc automatically. Install from https://developer.arm.com/Tools%20and%20Software/GNU%20Toolchain"
+        }
+    }
+
+    $openocdBinDir = "C:\tools\xpack-openocd-0.12.0-4\bin"
+    $openocdExe = (Get-Command "openocd.exe" -ErrorAction SilentlyContinue).Source
+    if (-not $openocdExe -and (Test-Path (Join-Path $openocdBinDir "openocd.exe"))) {
+        $openocdExe = Join-Path $openocdBinDir "openocd.exe"
+    }
+
+    if ($openocdExe) {
+        Write-Ok "OpenOCD already installed at $openocdExe"
+    } else {
+        Write-Host "    Downloading portable xPack OpenOCD v0.12.0-4 to C:\tools..."
+        try {
+            New-Item -ItemType Directory -Path "C:\tools" -Force | Out-Null
+            $ocdUrl = "https://github.com/xpack-dev-tools/openocd-xpack/releases/download/v0.12.0-4/xpack-openocd-0.12.0-4-win32-x64.zip"
+            $ocdZip = Join-Path $env:TEMP "xpack-openocd-0.12.0-4-win32-x64.zip"
+            Invoke-WebRequest -Uri $ocdUrl -OutFile $ocdZip -UseBasicParsing
+            Expand-Archive -Path $ocdZip -DestinationPath "C:\tools" -Force
+            Remove-Item $ocdZip -Force -ErrorAction SilentlyContinue
+            if (Test-Path (Join-Path $openocdBinDir "openocd.exe")) {
+                $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+                if ($machinePath -notlike "*$openocdBinDir*") {
+                    [Environment]::SetEnvironmentVariable("Path", "$machinePath;$openocdBinDir", "Machine")
+                }
+                Write-Ok "OpenOCD installed at $(Join-Path $openocdBinDir 'openocd.exe')"
+            }
+        } catch {
+            Write-Warn "Failed to install OpenOCD automatically: $_"
+        }
+    }
+}
+
+# 8. Verify connected LaunchPad devices
 Write-Step "Checking for connected TI Stellaris ICDI hardware..."
 try {
     $devices = Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object {
