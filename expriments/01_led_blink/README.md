@@ -1,11 +1,15 @@
 # Experiment 01: Blinking a Single LED (Single Port)
 
-Blinks a single onboard Red LED (`PF1` on **GPIO Port F**) on the **TI Tiva C TM4C123G LaunchPad** using direct register access.
+Blinks a single onboard LED (currently **Blue** on `PF2` of **GPIO Port F**) on the **TI Tiva C TM4C123G LaunchPad** using direct register access. Change `LED_ACTIVE` in [main.c](main.c) to `LED_RED`, `LED_BLUE`, or `LED_GREEN` to switch colors.
+
+![TI TM4C123GXL LaunchPad Blue LED Blinking](assets/led_blink_blue.jpg)
 
 ## Hardware Pin Mapping
 | LED Color | LaunchPad Port & Pin | `GPIO_PORTF_DATA_R` Bit |
 |-----------|----------------------|-------------------------|
 | Red       | Port F, `PF1`        | `0x02` (`1 << 1`)       |
+| Blue      | Port F, `PF2`        | `0x04` (`1 << 2`)       |
+| Green     | Port F, `PF3`        | `0x08` (`1 << 3`)       |
 
 ## Option A: Windows PowerShell (GCC + OpenOCD — Tested & Working)
 From `expriments/01_led_blink`:

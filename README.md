@@ -166,6 +166,12 @@ Both `setup.ps1` and `setup.sh` install `qemu-system-arm` in one step. You can t
 qemu-system-arm -M lm3s6965evb -nographic -kernel build/firmware.elf
 ```
 
+### Hardware Demo (Experiment 01 — Single LED Blink)
+
+Verified on the **EK-TM4C123GXL** LaunchPad (`PWR SELECT = DEBUG`, USB connected to `DEBUG` port):
+
+![TI TM4C123GXL LaunchPad Blue LED Blinking](expriments/01_led_blink/assets/led_blink_blue.jpg)
+
 ---
 
 ## Troubleshooting

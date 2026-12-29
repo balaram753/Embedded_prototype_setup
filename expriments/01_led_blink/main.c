@@ -9,8 +9,11 @@
 #define GPIO_PORTF_DIR_R    (*((volatile uint32_t *)0x40025400U))
 #define GPIO_PORTF_DEN_R    (*((volatile uint32_t *)0x4002551CU))
 
-/* Single onboard Red LED on Port F, Pin 1 (PF1) */
-#define LED_RED             (1U << 1)
+/* Onboard RGB LED pins on Port F */
+#define LED_RED             (1U << 1)   /* PF1 */
+#define LED_BLUE            (1U << 2)   /* PF2 */
+#define LED_GREEN           (1U << 3)   /* PF3 */
+#define LED_ACTIVE          LED_BLUE
 
 static void delay_cycles(volatile uint32_t count) {
     while (count > 0U) {
@@ -24,13 +27,13 @@ int main(void) {
     while ((SYSCTL_PRGPIO_R & (1U << 5)) == 0U) {
     }
 
-    /* 2. Configure PF1 as a digital output */
-    GPIO_PORTF_DIR_R |= LED_RED;
-    GPIO_PORTF_DEN_R |= LED_RED;
+    /* 2. Configure active LED pin as a digital output */
+    GPIO_PORTF_DIR_R |= LED_ACTIVE;
+    GPIO_PORTF_DEN_R |= LED_ACTIVE;
 
-    /* 3. Blink single LED (PF1) */
+    /* 3. Blink single LED */
     while (1) {
-        GPIO_PORTF_DATA_R ^= LED_RED;
+        GPIO_PORTF_DATA_R ^= LED_ACTIVE;
         delay_cycles(1600000U);
     }
 }
